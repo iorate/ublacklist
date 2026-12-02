@@ -107,6 +107,13 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      # A gate on needs.*.result passed when a leg of a matrix was cancelled
+      # because no runner took it. The jobs API reports that leg as cancelled.
       - name: Fail unless every job succeeded
-        if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped'))
-        run: exit 1
+        run: |
+          jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name != "ci") | "\(.conclusion)\t\(.name)"')
+          echo "$jobs"
+          [[ -n $jobs ]] && ! grep --quiet --invert-match $'^success\t' <<<"$jobs"
+        env:
+          GH_TOKEN: ${{ github.token }}
