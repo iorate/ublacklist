@@ -1,0 +1,76 @@
+# Merges pull requests that iorate-bot opened and enabled auto-merge on.
+# GitHub's own auto-merge cannot bypass the review requirement.
+# List every workflow that reports a required check: the run that completes
+# last finds all of them passed and merges.
+
+name: Automerge
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# github.ref is always the default branch here. A group per workflow would
+# cancel the pending run of one pull request when another one queues up.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  automerge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    steps:
+      - name: Generate token
+        id: generate-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-checks: read
+          permission-statuses: read
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Merge if the bot enabled auto-merge
+        run: |
+          prs=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+            | jq -r --arg sha "$HEAD_SHA" --arg repo "$GH_REPO" --argjson bot "$BOT_USER_ID" '
+              .[]
+              | select(.state == "open" and .head.sha == $sha and .head.repo.full_name == $repo and .user.id == $bot)
+              | .number
+            ')
+          for pr in $prs; do
+            auto=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '.auto_merge // empty')
+            [[ -n $auto ]] || { echo "#$pr: auto-merge is not enabled"; continue; }
+            [[ $(jq -r '.enabled_by.id' <<<"$auto") == "$BOT_USER_ID" ]] || { echo "#$pr: not enabled by the bot"; continue; }
+            status=0
+            gh pr checks "$pr" --required || status=$?
+            # gh pr checks exits with 8 while a check is pending.
+            if ((status == 8)); then
+              echo "#$pr: required checks are pending"
+              continue
+            fi
+            ((status == 0)) || exit "$status"
+            gh pr merge "$pr" --admin "--$(jq -r '.merge_method' <<<"$auto")" --match-head-commit "$HEAD_SHA"
+          done
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          BOT_USER_ID: 266279786
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
