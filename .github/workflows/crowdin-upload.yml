@@ -27,6 +27,10 @@ concurrency:
 
 jobs:
   upload:
+    environment:
+      name: bot
+      deployment: false
+
     runs-on: ubuntu-latest
 
     timeout-minutes: 30

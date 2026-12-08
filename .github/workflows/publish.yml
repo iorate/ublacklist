@@ -103,7 +103,7 @@ jobs:
   chrome:
     needs: build
 
-    environment: chrome
+    environment: store
 
     runs-on: ubuntu-latest
 
@@ -131,7 +131,7 @@ jobs:
   edge:
     needs: build
 
-    environment: edge
+    environment: store
 
     runs-on: ubuntu-latest
 
@@ -157,7 +157,7 @@ jobs:
   firefox:
     needs: build
 
-    environment: firefox
+    environment: store
 
     runs-on: ubuntu-latest
 
@@ -222,20 +222,15 @@ jobs:
 
     timeout-minutes: 30
 
+    permissions:
+      contents: write
+
     steps:
       - name: Download artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
           path: dist/release
-
-      - name: Generate token
-        id: generate-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.BOT_CLIENT_ID }}
-          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
-          permission-contents: write
 
       - name: Create GitHub Release
         run: |
@@ -247,4 +242,4 @@ jobs:
             "dist/release/github/firefox.zip#ublacklist-$GITHUB_REF_NAME-firefox.zip"
         env:
           GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
