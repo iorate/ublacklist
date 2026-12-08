@@ -103,7 +103,7 @@ jobs:
   chrome:
     needs: build
 
-    environment: chrome
+    environment: store
 
     runs-on: ubuntu-latest
 
@@ -131,7 +131,7 @@ jobs:
   edge:
     needs: build
 
-    environment: edge
+    environment: store
 
     runs-on: ubuntu-latest
 
@@ -157,7 +157,7 @@ jobs:
   firefox:
     needs: build
 
-    environment: firefox
+    environment: store
 
     runs-on: ubuntu-latest
 
