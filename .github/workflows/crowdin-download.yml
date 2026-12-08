@@ -21,6 +21,10 @@ env:
 
 jobs:
   download:
+    environment:
+      name: bot
+      deployment: false
+
     runs-on: ubuntu-latest
 
     timeout-minutes: 30
@@ -66,6 +70,10 @@ jobs:
     needs: download
 
     if: needs.download.outputs.pull_request_number
+
+    environment:
+      name: bot
+      deployment: false
 
     runs-on: ubuntu-latest
 
