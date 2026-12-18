@@ -6,6 +6,20 @@ on:
     - cron: "0 0 * * 5"
     - cron: "0 9 * * 5"
     - cron: "0 15 * * 5"
+  # The ruleset requires a pull request's branch to be up to date, so merging
+  # one update blocks the others until Renovate rebases them. Do not make them
+  # wait for the schedule.
+  push:
+    branches:
+      - master
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .gitmodules
+      - builtin
+      - .github/workflows/**
+      - renovate.json
   workflow_dispatch:
 
 permissions: {}
