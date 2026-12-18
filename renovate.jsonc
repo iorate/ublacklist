@@ -1,14 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "github>ublacklist/.github:renovate-config",
-    ":pinAllExceptPeerDependencies"
+    "github>ublacklist/.github:renovate-config.jsonc",
+    ":pinAllExceptPeerDependencies",
   ],
   "packageRules": [
     {
       "matchManagers": ["git-submodules"],
       "matchDepNames": ["builtin"],
-      "automerge": true
-    }
-  ]
+      "automerge": true,
+    },
+  ],
 }

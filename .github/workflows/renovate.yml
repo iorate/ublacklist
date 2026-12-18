@@ -2,10 +2,9 @@ name: Renovate
 
 on:
   schedule:
-    - cron: "0 18 * * *"
-    - cron: "0 0 * * 5"
-    - cron: "0 9 * * 5"
-    - cron: "0 15 * * 5"
+    # Not on the hour: GitHub delays scheduled runs most at the start of every
+    # hour.
+    - cron: "17 18 * * *"
   # The ruleset requires a pull request's branch to be up to date, so merging
   # one update blocks the others until Renovate rebases them. Do not make them
   # wait for the schedule.
@@ -19,7 +18,7 @@ on:
       - .gitmodules
       - builtin
       - .github/workflows/**
-      - renovate.json
+      - renovate.jsonc
   workflow_dispatch:
 
 permissions: {}
