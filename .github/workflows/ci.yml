@@ -87,12 +87,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run jactionlint
-        uses: docker://ghcr.io/jdx/jactionlint:2.7.2@sha256:9fe82187b1e90d2abe4b479546913ff6fbdf7efb7e7b3a83e2dd82c4cb2ad8ad
+      - name: Run arbitre
+        uses: jdx/arbitre@89e2bcc95c89e7d4509061a19636c436f808a726 # v3.0.0
         with:
-          args: --online
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+          online: true
 
   ci:
     needs:
