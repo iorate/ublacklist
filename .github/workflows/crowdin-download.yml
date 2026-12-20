@@ -1,6 +1,7 @@
 # Downloads approved translations from Crowdin and opens a pull request with a
 # changeset for each updated language. Dispatch it before changing the sources,
-# or Crowdin Upload merges the pending translations without changesets.
+# or the pull request of Crowdin Upload takes the pending translations without
+# changesets.
 
 name: Crowdin Download
 
@@ -130,9 +131,3 @@ jobs:
           branch: ${{ env.LOCALIZATION_BRANCH_NAME }}
           commit_message: Add translation changesets
           fail_on_self_push: false
-
-      - name: Enable auto-merge
-        run: gh pr merge --squash --auto "$PULL_REQUEST_NUMBER"
-        env:
-          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
-          PULL_REQUEST_NUMBER: ${{ needs.download.outputs.pull_request_number }}
