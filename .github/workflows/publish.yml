@@ -34,7 +34,7 @@ jobs:
           cache: false
 
       - name: Setup changesette
-        uses: iorate/changesette/setup@f4a5ecc92bc304b8ca62e9c1cb39bb343f670b1e # v7.5.1
+        uses: iorate/changesette/setup@2cec80318f34dfb0639342aeb8d0aec01086ab4f # v7.5.2
 
       - name: Prepare release directories
         run: mkdir -p dist/release/{chrome,edge,firefox,github}
@@ -117,7 +117,7 @@ jobs:
           path: dist/release
 
       - name: Install wepub
-        uses: iorate/wepub/setup@c87857852c627d151c996b975a05c63674a9776c # v1.1.1
+        uses: iorate/wepub/setup@ef1228ff44eb6ec3f6efc193b66b7e78a9d1af14 # v1.1.2
 
       - name: Publish to Chrome Web Store
         run: wepub chrome dist/release/chrome/package.zip
@@ -145,7 +145,7 @@ jobs:
           path: dist/release
 
       - name: Install wepub
-        uses: iorate/wepub/setup@c87857852c627d151c996b975a05c63674a9776c # v1.1.1
+        uses: iorate/wepub/setup@ef1228ff44eb6ec3f6efc193b66b7e78a9d1af14 # v1.1.2
 
       - name: Publish to Edge Add-ons
         run: wepub edge dist/release/edge/package.zip --notes-file dist/release/edge/notes-for-certification.txt
@@ -196,7 +196,7 @@ jobs:
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
 
       - name: Install wepub
-        uses: iorate/wepub/setup@c87857852c627d151c996b975a05c63674a9776c # v1.1.1
+        uses: iorate/wepub/setup@ef1228ff44eb6ec3f6efc193b66b7e78a9d1af14 # v1.1.2
 
       - name: Publish to Firefox Add-ons
         run: |
