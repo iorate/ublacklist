@@ -2,9 +2,7 @@ name: Renovate
 
 on:
   schedule:
-    # Not on the hour: GitHub delays scheduled runs most at the start of every
-    # hour.
-    - cron: "17 18 * * *"
+    - cron: "0 18 * * *"
   # The ruleset requires a pull request's branch to be up to date, so merging
   # one update blocks the others until Renovate rebases them. Do not make them
   # wait for the schedule.
