@@ -50,6 +50,9 @@ jobs:
             echo "title=Consume changesets" >> "$GITHUB_OUTPUT"
           fi
 
+      # Without the workflows permission, GitHub refuses a tag at a commit that
+      # differs from master in its workflow files. The release commit does once
+      # a change to a workflow file is merged while the release is running.
       - name: Generate token
         id: generate-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -58,6 +61,7 @@ jobs:
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-workflows: write
 
       - name: Create pull request
         id: pr
