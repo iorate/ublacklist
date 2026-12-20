@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup changesette
-        uses: iorate/changesette/setup@f4a5ecc92bc304b8ca62e9c1cb39bb343f670b1e # v7.5.1
+        uses: iorate/changesette/setup@2cec80318f34dfb0639342aeb8d0aec01086ab4f # v7.5.2
 
       - name: Bump version
         id: version
