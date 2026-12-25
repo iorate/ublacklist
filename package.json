@@ -21,13 +21,13 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@base-ui/react": "1.9.0",
+    "@base-ui/react": "1.10.0",
     "@codemirror/commands": "6.11.2",
     "@codemirror/lang-yaml": "6.1.4",
     "@codemirror/language": "6.13.1",
     "@codemirror/lint": "6.9.8",
     "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.44.3",
+    "@codemirror/view": "6.44.4",
     "@lezer/highlight": "1.2.5",
     "@mdi/svg": "7.4.47",
     "@neodrag/vanilla": "2.3.1",
@@ -45,30 +45,30 @@
     "react": "19.3.1",
     "react-colorful": "5.9.0",
     "react-dom": "19.3.1",
-    "tldts": "7.6.9",
+    "tldts": "7.6.10",
     "zod": "4.6.7",
-    "zustand": "5.1.0"
+    "zustand": "5.1.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/css-tree": "3.2.0",
     "@types/node": "26.6.12",
     "@types/punycode": "2.1.4",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "chrome-types": "0.1.469",
+    "chrome-types": "0.1.471",
     "csstype": "3.2.4",
     "esbuild": "0.28.2",
-    "js-yaml": "5.6.0",
+    "js-yaml": "5.6.1",
     "lefthook": "2.3.3",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
     "tsrs": "7.1.0"
   },
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.15.0",
+      "version": "26.15.1",
       "onFail": "download"
     }
   },
