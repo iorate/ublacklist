@@ -4,30 +4,21 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Project Overview
 
-uBlacklist is a browser extension that blocks specific sites from appearing in search engine results. It supports Chrome, Firefox, Edge, and Safari, with cloud sync via Google Drive, Dropbox, WebDAV, and browser sync.
-
-## Development Commands
-
-```shell
-# Install dependencies (pnpm >= 10.30.3 required)
-pnpm install
-
-# Build extension (outputs to dist/<browser>[-debug])
-pnpm build [--browser=chrome|firefox|edge|safari] [--debug]
-
-# Run all checks (oxlint and oxfmt)
-pnpm check
-
-# Run tests
-pnpm test
-
-# Fix linting/formatting issues
-pnpm fix
-```
+uBlacklist is a browser extension that blocks specific sites from appearing in search engine results.
 
 ## Verifying Changes
 
-After editing, run `pnpm check` to verify (this runs oxlint and oxfmt).
+After editing, run `pnpm check` and `pnpm test`.
+
+## Coding Style
+
+Do not write doc comments (`/** */`).
+
+## Changesets
+
+Add a changeset for a change that users can see, and for no other change. Users are the end users of the extension, the authors of rulesets, and the authors of SERPINFO.
+
+Write the summary as a sentence in the past tense.
 
 ## Ruleset and SERPINFO Specifications
 
