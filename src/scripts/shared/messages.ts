@@ -50,10 +50,7 @@ type MessageSignatures = {
   "update-subscription": (id: SubscriptionId) => void;
   "update-all-subscriptions": () => void;
   "subscription-updating": (id: SubscriptionId) => void;
-  "subscription-updated": (
-    id: SubscriptionId,
-    subscription: Subscription,
-  ) => void;
+  "subscription-updated": (id: SubscriptionId) => void;
 
   "open-options-page": () => void;
   "open-serpinfo-options-page": () => void;
