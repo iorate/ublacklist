@@ -41,6 +41,8 @@ Please use [Crowdin](https://crowdin.com/project/ublacklist) for all translation
 
 ## Development
 
+Each repository states its coding conventions in its `AGENTS.md`. They apply to people as well as to AI coding agents.
+
 ### Prerequisites
 
 [pnpm](https://pnpm.io/) >= 10.30.3 is required.
@@ -76,13 +78,6 @@ To auto-fix lint and formatting issues:
 ```shell
 pnpm fix
 ```
-
-### Adding or Changing Messages
-
-`src/_locales/en/messages.json` is the source of truth for English UI messages; other locales are managed via Crowdin.
-
-1. Edit `src/_locales/en/messages.json`.
-2. Run `pnpm generate:message-names` to regenerate the message name constants.
 
 ### Environment Variables
 
