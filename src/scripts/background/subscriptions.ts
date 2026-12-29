@@ -3,7 +3,7 @@ import { omit } from "es-toolkit";
 import { browser } from "../shared/browser.ts";
 import { clampUpdateInterval } from "../shared/intervals.ts";
 import { postMessage } from "../shared/messages.ts";
-import type { SubscriptionId } from "../shared/types.ts";
+import type { Subscription, SubscriptionId } from "../shared/types.ts";
 import {
   errorResult,
   HTTPError,
@@ -34,13 +34,21 @@ async function tryLock(
 }
 
 export function update(id: SubscriptionId): Promise<void> {
+  return updateSubscription(id);
+}
+
+function updateSubscription(
+  id: SubscriptionId,
+  snapshot?: Subscription,
+): Promise<void> {
   return tryLock(id, async () => {
-    const { subscriptions } = await loadFromRawStorage(["subscriptions"]);
-    const subscription =
-      subscriptions[id] && omit(subscriptions[id], ["compiledRules"]);
-    if (!subscription || !(subscription.enabled ?? true)) {
+    const current =
+      snapshot ??
+      (await loadFromRawStorage(["subscriptions"])).subscriptions[id];
+    if (!current || current.enabled === false) {
       return;
     }
+    const subscription = omit(current, ["compiledRules"]);
 
     postMessage("subscription-updating", id);
 
@@ -70,7 +78,7 @@ export function update(id: SubscriptionId): Promise<void> {
       return { subscriptions: { ...subscriptions, [id]: subscription } };
     });
 
-    postMessage("subscription-updated", id, subscription);
+    postMessage("subscription-updated", id);
   });
 }
 
@@ -88,7 +96,8 @@ export async function updateAll(): Promise<void> {
     "updateInterval",
   ]);
 
-  if (!numberKeys(subscriptions).length) {
+  const ids = numberKeys(subscriptions);
+  if (!ids.length) {
     await browser.alarms.clear(UPDATE_ALL_ALARM_NAME);
     return;
   }
@@ -97,5 +106,5 @@ export async function updateAll(): Promise<void> {
     periodInMinutes: clampUpdateInterval(updateInterval),
   });
 
-  await Promise.all(numberKeys(subscriptions).map(update));
+  await Promise.all(ids.map((id) => updateSubscription(id, subscriptions[id])));
 }

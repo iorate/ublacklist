@@ -11,7 +11,7 @@ type StorageStoreApi<
   T extends Record<string, unknown>,
   U extends Partial<T>,
 > = Mutate<StoreApi<T>, [["zustand/subscribeWithSelector", never]]> & {
-  attachPromise: Promise<void>;
+  attach(): Promise<void>;
   detach: () => void;
   use: { [K in keyof T]: () => T[K] };
   get(): T;
@@ -28,10 +28,6 @@ function createStorageStore<
 
   const area = browser.storage[areaName];
 
-  store.attachPromise = area.get(defaultState).then((state) => {
-    store.setState(state as T);
-  });
-
   const listener = (changes: {
     [key: string]: browser.storage.StorageChange;
   }) => {
@@ -45,7 +41,10 @@ function createStorageStore<
     }
     store.setState(state);
   };
-  area.onChanged.addListener(listener);
+  store.attach = async () => {
+    area.onChanged.addListener(listener);
+    store.setState((await area.get(defaultState)) as T);
+  };
   store.detach = () => {
     area.onChanged.removeListener(listener);
   };
