@@ -48,27 +48,24 @@ async function download({
   }
 }
 
-async function saveDownloaded(
-  downloaded: ReadonlyMap<SubscriptionId, Partial<Subscription>>,
+async function saveDownloadedSubscriptions(
+  downloadedSubscriptions: ReadonlyMap<SubscriptionId, Partial<Subscription>>,
 ): Promise<void> {
-  if (!downloaded.size) {
+  if (!downloadedSubscriptions.size) {
     return;
   }
   await modifyInRawStorage(["subscriptions"], ({ subscriptions }) => {
     const newSubscriptions = { ...subscriptions };
-    for (const [id, items] of downloaded) {
+    for (const [id, downloadedSubscription] of downloadedSubscriptions) {
       if (subscriptions[id]) {
         newSubscriptions[id] = {
           ...omit(subscriptions[id], ["compiledRules"]),
-          ...items,
+          ...downloadedSubscription,
         };
       }
     }
     return { subscriptions: newSubscriptions };
   });
-  for (const id of downloaded.keys()) {
-    postMessage("subscription-updated", id);
-  }
 }
 
 export async function update(...ids: SubscriptionId[]): Promise<void> {
@@ -83,13 +80,20 @@ export async function update(...ids: SubscriptionId[]): Promise<void> {
   };
   try {
     const { subscriptions } = await loadFromRawStorage(["subscriptions"]);
-    const downloaded = new Map<SubscriptionId, Partial<Subscription>>();
-    const save = async () => {
-      const batch = new Map(downloaded);
-      downloaded.clear();
-      await saveDownloaded(batch);
-      for (const id of batch.keys()) {
+    const downloadedSubscriptions = new Map<
+      SubscriptionId,
+      Partial<Subscription>
+    >();
+    const save = async (
+      downloadedSubscriptions: ReadonlyMap<
+        SubscriptionId,
+        Partial<Subscription>
+      >,
+    ) => {
+      await saveDownloadedSubscriptions(downloadedSubscriptions);
+      for (const id of downloadedSubscriptions.keys()) {
         unlock(id);
+        postMessage("subscription-updated", id);
       }
     };
     let deadlinePassed = false;
@@ -100,9 +104,11 @@ export async function update(...ids: SubscriptionId[]): Promise<void> {
         return;
       }
       postMessage("subscription-updating", id);
-      downloaded.set(id, await download(subscription));
+      const downloadedSubscription = await download(subscription);
       if (deadlinePassed) {
-        await save();
+        await save(new Map([[id, downloadedSubscription]]));
+      } else {
+        downloadedSubscriptions.set(id, downloadedSubscription);
       }
     });
 
@@ -113,7 +119,9 @@ export async function update(...ids: SubscriptionId[]): Promise<void> {
       delay(SAVE_DEADLINE_IN_MILLISECONDS),
     ]);
     deadlinePassed = true;
-    await save();
+    await save(downloadedSubscriptions);
+    // Do not keep the saved subscriptions in memory during slow downloads
+    downloadedSubscriptions.clear();
     await Promise.all(downloads);
   } finally {
     for (const id of locked) {
