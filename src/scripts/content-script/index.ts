@@ -6,10 +6,14 @@ import { createStore } from "zustand/vanilla";
 
 import iconSVG from "../../icons/icon.svg";
 import { adoptStyleSheet } from "../shared/adopt-style-sheet.ts";
+import { loadFromLocalStorage } from "../shared/local-storage.ts";
 import { translate } from "../shared/locales.ts";
 import { addMessageListeners } from "../shared/messages.ts";
 import { serpMatchesUrl } from "../shared/serpinfo-match.ts";
-import type { SerpIndex } from "../shared/serpinfo-settings.ts";
+import type {
+  SerpIndex,
+  SerpInfoSettings,
+} from "../shared/serpinfo-settings.ts";
 import { storageStore } from "../shared/storage-store.ts";
 import { attributes as a, classes as c } from "./constants.ts";
 import { blockedResultCountStore, setupFilter } from "./filter.ts";
@@ -25,8 +29,7 @@ import controlStyles from "./control.css" with { type: "text" };
 
 const hideBlockedResultsStore = createStore(() => true);
 
-function getSerpDescriptions(): SerpDescription[] {
-  const settings = storageStore.getState().serpInfoSettings;
+function getSerpDescriptions(settings: SerpInfoSettings): SerpDescription[] {
   const url = window.location.href;
   const mobile = isMobile({ tablet: true });
   return new MatchPatternMap<SerpIndex>(settings.serpIndexMap)
@@ -221,11 +224,15 @@ function awaitLoad(callback: () => void) {
   }
 }
 
-void storageStore.attachPromise.then(() => {
-  const serps = getSerpDescriptions();
+async function main() {
+  const { serpInfoSettings } = await loadFromLocalStorage(["serpInfoSettings"]);
+  const serps = getSerpDescriptions(serpInfoSettings);
   if (serps.length === 0) {
     return;
   }
+  // Attach only on SERPs: an attached store holds all subscriptions, and
+  // receives them again each time they are saved
+  await storageStore.attach();
   const delay = getDelay(serps);
 
   setupPopupListeners();
@@ -240,4 +247,6 @@ void storageStore.attachPromise.then(() => {
   } else {
     awaitBody(start);
   }
-});
+}
+
+void main();

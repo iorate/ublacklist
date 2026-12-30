@@ -40,7 +40,7 @@ async function main(): Promise<void> {
   document.documentElement.lang = getLocale();
 
   const [, platformInfo] = await Promise.all([
-    storageStore.attachPromise,
+    storageStore.attach(),
     browser.runtime.getPlatformInfo(),
   ]);
   initializePlatform(platformInfo);

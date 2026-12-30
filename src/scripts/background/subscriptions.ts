@@ -1,9 +1,9 @@
-import { omit } from "es-toolkit";
+import { delay, omit } from "es-toolkit";
 
 import { browser } from "../shared/browser.ts";
 import { clampUpdateInterval } from "../shared/intervals.ts";
 import { postMessage } from "../shared/messages.ts";
-import type { SubscriptionId } from "../shared/types.ts";
+import type { Subscription, SubscriptionId } from "../shared/types.ts";
 import {
   errorResult,
   HTTPError,
@@ -16,62 +16,118 @@ import { loadFromRawStorage, modifyInRawStorage } from "./raw-storage.ts";
 
 export const UPDATE_ALL_ALARM_NAME = "update-all-subscriptions";
 
+// Chrome stops the service worker when a `fetch()` response takes more than 30
+// seconds to arrive, so save what has been downloaded well before that
+const SAVE_DEADLINE_IN_MILLISECONDS = 10 * 1000;
+
 const updating = new Set<SubscriptionId>();
 
-async function tryLock(
-  id: SubscriptionId,
-  callback: () => Promise<void>,
-): Promise<void> {
-  if (updating.has(id)) {
-    return;
-  }
-  updating.add(id);
+async function download({
+  url,
+  type,
+}: Subscription): Promise<Partial<Subscription>> {
   try {
-    await callback();
-  } finally {
-    updating.delete(id);
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new HTTPError(response.status, response.statusText);
+    }
+    const source = await response.text();
+    return {
+      ruleset: toPlainRuleset(
+        type === "domains" ? domainsToRuleset(source) : source,
+      ),
+      blacklist: source,
+      updateResult: successResult(),
+    };
+  } catch (e: unknown) {
+    return {
+      updateResult: errorResult(
+        e instanceof Error ? e.message : "Unknown error",
+      ),
+    };
   }
 }
 
-export function update(id: SubscriptionId): Promise<void> {
-  return tryLock(id, async () => {
+async function saveDownloadedSubscriptions(
+  downloadedSubscriptions: ReadonlyMap<SubscriptionId, Partial<Subscription>>,
+): Promise<void> {
+  if (!downloadedSubscriptions.size) {
+    return;
+  }
+  await modifyInRawStorage(["subscriptions"], ({ subscriptions }) => {
+    const newSubscriptions = { ...subscriptions };
+    for (const [id, downloadedSubscription] of downloadedSubscriptions) {
+      if (subscriptions[id]) {
+        newSubscriptions[id] = {
+          ...omit(subscriptions[id], ["compiledRules"]),
+          ...downloadedSubscription,
+        };
+      }
+    }
+    return { subscriptions: newSubscriptions };
+  });
+}
+
+export async function update(...ids: SubscriptionId[]): Promise<void> {
+  const locked = new Set(ids.filter((id) => !updating.has(id)));
+  for (const id of locked) {
+    updating.add(id);
+  }
+  const unlock = (id: SubscriptionId) => {
+    if (locked.delete(id)) {
+      updating.delete(id);
+    }
+  };
+  try {
     const { subscriptions } = await loadFromRawStorage(["subscriptions"]);
-    const subscription =
-      subscriptions[id] && omit(subscriptions[id], ["compiledRules"]);
-    if (!subscription || !(subscription.enabled ?? true)) {
-      return;
-    }
-
-    postMessage("subscription-updating", id);
-
-    try {
-      const response = await fetch(subscription.url);
-      if (response.ok) {
-        const source = await response.text();
-        const rulesetSource =
-          subscription.type === "domains" ? domainsToRuleset(source) : source;
-        subscription.ruleset = toPlainRuleset(rulesetSource);
-        subscription.blacklist = source;
-        subscription.updateResult = successResult();
+    const downloadedSubscriptions = new Map<
+      SubscriptionId,
+      Partial<Subscription>
+    >();
+    const save = async (
+      downloadedSubscriptions: ReadonlyMap<
+        SubscriptionId,
+        Partial<Subscription>
+      >,
+    ) => {
+      await saveDownloadedSubscriptions(downloadedSubscriptions);
+      for (const id of downloadedSubscriptions.keys()) {
+        unlock(id);
+        postMessage("subscription-updated", id);
+      }
+    };
+    let deadlinePassed = false;
+    const downloads = [...locked].map(async (id) => {
+      const subscription = subscriptions[id];
+      if (!subscription || !(subscription.enabled ?? true)) {
+        unlock(id);
+        return;
+      }
+      postMessage("subscription-updating", id);
+      const downloadedSubscription = await download(subscription);
+      if (deadlinePassed) {
+        await save(new Map([[id, downloadedSubscription]]));
       } else {
-        subscription.updateResult = errorResult(
-          new HTTPError(response.status, response.statusText).message,
-        );
+        downloadedSubscriptions.set(id, downloadedSubscription);
       }
-    } catch (e: unknown) {
-      subscription.updateResult = errorResult(
-        e instanceof Error ? e.message : "Unknown error",
-      );
-    }
-    await modifyInRawStorage(["subscriptions"], ({ subscriptions }) => {
-      if (!subscriptions[id]) {
-        return {};
-      }
-      return { subscriptions: { ...subscriptions, [id]: subscription } };
     });
 
-    postMessage("subscription-updated", id, subscription);
-  });
+    // Save together where possible: every write sends the old and new values of
+    // all subscriptions to every `storage.onChanged` listener
+    await Promise.race([
+      Promise.all(downloads),
+      delay(SAVE_DEADLINE_IN_MILLISECONDS),
+    ]);
+    deadlinePassed = true;
+    await save(downloadedSubscriptions);
+    // Do not keep the saved subscriptions in memory during slow downloads
+    downloadedSubscriptions.clear();
+    await Promise.all(downloads);
+  } finally {
+    for (const id of locked) {
+      unlock(id);
+    }
+  }
 }
 
 export async function setupUpdateAllAlarm(): Promise<void> {
@@ -97,5 +153,5 @@ export async function updateAll(): Promise<void> {
     periodInMinutes: clampUpdateInterval(updateInterval),
   });
 
-  await Promise.all(numberKeys(subscriptions).map(update));
+  await update(...numberKeys(subscriptions));
 }

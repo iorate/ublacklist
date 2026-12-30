@@ -619,7 +619,7 @@ function UserSerpInfoSection(props: { id: string }) {
 }
 
 function OptionsImpl() {
-  use(storageStore.attachPromise);
+  use(storageStore.attach());
   return (
     <div className={containerStyles.wrapper}>
       <div className={containerStyles.container}>
