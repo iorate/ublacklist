@@ -1,5 +1,11 @@
 # ublacklist
 
+## 10.1.4
+
+### Patch Changes
+
+- Reduced memory usage when subscriptions are updated, which could be very high with large subscriptions.
+
 ## 10.1.3
 
 ### Patch Changes
