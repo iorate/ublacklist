@@ -59,7 +59,7 @@ jobs:
       - name: Run Renovate
         uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         with:
-          renovate-image: renovate/renovate:45.57.3@sha256:d45927a3c39596a607d78a758bbf3aaa65689d1e7f9da6dd7782e3361c320cf9
+          renovate-image: renovate/renovate:45.59.1@sha256:37c3d096c292b6ceae286c3de2b1403cbf759baf3e1e4915ed83fba87286405a
           token: ${{ steps.generate-token.outputs.token }}
         env:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
